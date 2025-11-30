@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Alien Blaster 3000</title>
+<style>
+  body { margin:0; overflow:hidden; background:black; color:white; font-family:sans-serif; }
+  canvas { display:block; margin:0 auto; background:#000; }
+  #controls { position: fixed; bottom: 20px; width: 100%; display: flex; justify-content: space-around; }
+  .btn { width: 60px; height: 60px; background: #444; border-radius: 10px; color:white; font-size: 24px; display:flex; justify-content:center; align-items:center; user-select:none; }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+<div id="controls">
+  <div id="left" class="btn">◀</div>
+  <div id="shoot" class="btn">💥</div>
+  <div id="right" class="btn">▶</div>
+</div>
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let ship = { x: canvas.width/2, y: canvas.height-80, width: 50, height: 20, speed: 7 };
+let bullets = [];
+let aliens = [];
+let alienSpeed = 1;
+let score = 0;
+let gameOver = false;
+let leftPressed = false;
+let rightPressed = false;
+
+// Create aliens
+function createAliens(){
+  aliens = [];
+  for(let i=0;i<5;i++){
+    for(let j=0;j<6;j++){
+      aliens.push({x: 60+j*80, y: 60+i*60, width:40, height:30, alive:true});
+    }
+  }
+}
+createAliens();
+
+function drawShip() {
+  ctx.fillStyle = 'lime';
+  ctx.fillRect(ship.x, ship.y, ship.width, ship.height);
+}
+
+function drawBullets() {
+  ctx.fillStyle = 'yellow';
+  bullets.forEach((b, index) => {
+    ctx.fillRect(b.x, b.y, b.width, b.height);
+    b.y -= b.speed;
+    if(b.y < 0) bullets.splice(index, 1);
+  });
+}
+
+function drawAliens() {
+  ctx.fillStyle = 'red';
+  aliens.forEach(a => {
+    if(a.alive){
+      ctx.fillRect(a.x, a.y, a.width, a.height);
+      a.x += alienSpeed;
+    }
+  });
+
+  // Check edge
+  let hitEdge = aliens.some(a=>a.alive && (a.x+a.width>canvas.width || a.x<0));
+  if(hitEdge){
+    alienSpeed *= -1;
+    aliens.forEach(a=>{ if(a.alive) a.y += 20; });
+  }
+}
+
+function checkCollision() {
+  bullets.forEach((b,indexB)=>{
+    aliens.forEach(a=>{
+      if(a.alive && b.x < a.x + a.width && b.x + b.width > a.x &&
+         b.y < a.y + a.height && b.y + b.height > a.y){
+        a.alive = false;
+        bullets.splice(indexB,1);
+        score += 10;
+      }
+    });
+  });
+}
+
+function checkGameOver() {
+  if(aliens.some(a=>a.alive && a.y+ a.height >= ship.y)){
+    gameOver = true;
+  }
+}
+
+function drawScore(){
+  ctx.fillStyle='white';
+  ctx.font='24px Arial';
+  ctx.fillText('Score: '+score, 20, 30);
+}
+
+function drawGameOver(){
+  ctx.fillStyle='white';
+  ctx.font='48px Arial';
+  ctx.textAlign='center';
+  ctx.fillText('GAME OVER', canvas.width/2, canvas.height/2);
+  ctx.font='24px Arial';
+  ctx.fillText('Refresh to play again', canvas.width/2, canvas.height/2 + 50);
+}
+
+function gameLoop() {
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  if(!gameOver){
+    if(leftPressed) ship.x -= ship.speed;
+    if(rightPressed) ship.x += ship.speed;
+    drawShip();
+    drawBullets();
+    drawAliens();
+    checkCollision();
+    checkGameOver();
+    drawScore();
+    if(aliens.every(a=>!a.alive)) createAliens(); // next wave
+    requestAnimationFrame(gameLoop);
+  } else {
+    drawGameOver();
+  }
+}
+
+// Touch controls
+document.getElementById('left').addEventListener('touchstart',()=>{leftPressed=true;});
+document.getElementById('left').addEventListener('touchend',()=>{leftPressed=false;});
+document.getElementById('right').addEventListener('touchstart',()=>{rightPressed=true;});
+document.getElementById('right').addEventListener('touchend',()=>{rightPressed=false;});
+document.getElementById('shoot').addEventListener('touchstart',()=>{ bullets.push({x:ship.x+ship.width/2-5, y:ship.y, width:10, height:20, speed:10}); });
+
+// Keyboard controls for desktop testing
+document.addEventListener('keydown', e=>{
+  if(e.key==='ArrowLeft') leftPressed = true;
+  if(e.key==='ArrowRight') rightPressed = true;
+  if(e.key===' ') bullets.push({x:ship.x+ship.width/2-5, y:ship.y, width:10, height:20, speed:10});
+});
+document.addEventListener('keyup', e=>{
+  if(e.key==='ArrowLeft') leftPressed = false;
+  if(e.key==='ArrowRight') rightPressed = false;
+});
+
+// Start
+gameLoop();
+</script>
+</body>
+</html>
+	◦	
